@@ -1,0 +1,24 @@
+<title>MPU6050 Raw Data</title>
+<pre id="d">Connecting...</pre>
+<script>
+let ip = localStorage.getItem('esp32_ip') || '192.168.1.5';
+const p = prompt('ESP32 IP:', ip);
+if (p) { ip = p.trim(); localStorage.setItem('esp32_ip', ip); }
+function go() {
+  const ws = new WebSocket('ws://' + ip + ':81');
+  ws.onopen = () => { document.getElementById('d').textContent = 'Connected. Waiting for data...'; ws.send('rawmode'); };
+  ws.onmessage = e => {
+    try {
+      const d = JSON.parse(e.data);
+      document.getElementById('d').textContent =
+        'X (Pitch) : ' + (d.pitch||0).toFixed(2) + '\n' +
+        'Y (Roll)  : ' + (d.roll||0).toFixed(2) + '\n' +
+        'Z (Yaw)   : ' + (d.yaw||0).toFixed(2);
+    } catch(e) {}
+  };
+  ws.onclose = () => { document.getElementById('d').textContent = 'Disconnected. Retrying...'; setTimeout(go, 2000); };
+  ws.onerror = () => ws.close();
+  document.onkeydown = e => { if (e.code === 'Space' && ws.readyState === 1) { e.preventDefault(); ws.send('shoot'); } };
+}
+go();
+</script>
